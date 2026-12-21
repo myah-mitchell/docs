@@ -28,4 +28,9 @@ Run both before calling a change done:
 npx markdownlint-cli2 "**/*.md" "#.venv" "#site"
 ```
 
-A new page must be added to `nav` in `mkdocs.yml`.
+## Layout
+
+Each topic has its own folder under `content/` (`linux/`, `docker/`),
+with an `index.md` that introduces it and one file per how-to beside it.
+There is no `how-to/` folder. A new page must be added to `nav` in
+`mkdocs.yml`, and a new topic to the table in `content/index.md`.

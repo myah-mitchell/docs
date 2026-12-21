@@ -1,10 +1,9 @@
 # Docs
 
-General how-tos and notes that do not belong to a single project. Documentation that belongs to a single repo stays in that repo's README.
+General how-tos and notes that do not belong to a single project, grouped by topic. Documentation that belongs to a single repo stays in that repo's README.
 
 The self-hosted fleet has its own site, [Fleet documentation](https://fleet-docs.myah-mitchell.com/). Pages here link to it and do not repeat it.
 
 | Section | What it covers |
 | --- | --- |
-| [How-tos](how-to/index.md) | One task each, from start to finish |
-| [Standards](standards/index.md) | The Markdown style guide every page here follows |
+| [Standards](standards/index.md) | The Markdown style guide every page here follows, and the shape of a how-to |

@@ -31,11 +31,11 @@ Every push to `main` builds the site and deploys it to GitHub Pages through `.gi
 
 ## Adding a page
 
-1. Create the page under the right section in `content/`, with a kebab-case filename.
+1. Create the page in its topic's folder under `content/`, with a kebab-case filename.
 2. Add it to `nav` in `mkdocs.yml`. Pages missing from `nav` still build, but nobody can find them.
 3. Put images in an `img/` folder beside the page that uses them.
 
-A how-to goes in `content/how-to/`. See [How-tos](content/how-to/index.md) for the shape of one.
+Each topic has its own folder under `content/`, such as `content/docker/`. The topic's introduction is `index.md`, and each how-to is a file beside it. A new topic also gets a row in the table in `content/index.md`. See [Standards](content/standards/index.md#where-a-page-lives) for which topic a page belongs to and the shape of a how-to.
 
 A diagram is a `mermaid` code block in the page.
 

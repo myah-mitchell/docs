@@ -68,7 +68,5 @@ validation:
 
 nav:
   - Home: index.md
-  - How-tos:
-      - how-to/index.md
   - Standards:
       - standards/index.md

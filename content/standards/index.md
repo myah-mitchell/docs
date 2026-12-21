@@ -26,6 +26,28 @@ The guide tells fleet repos to use the real domain and the fleet's own addresses
 
 The guide's fleet-only sections do not apply either: host and stack page templates, generated facts, and tool page templates.
 
+## The shape of a how-to
+
+A how-to is one task from start to finish. Every how-to has the same sections, in this order.
+
+| Section | What it holds |
+| --- | --- |
+| Opening | What the task builds or changes, and when to use it |
+| *Prerequisites* | What must be true before step 1 |
+| Placeholder table | Each placeholder the page uses and where its value comes from |
+| The steps | One action per step, with the check that it worked inside the step |
+| *What's next* | Where to go from here |
+
+A page with two placeholders or fewer leaves the table out. See [Procedures and runbooks](https://fleet-docs.myah-mitchell.com/standards/markdown-style-guide/#procedures-and-runbooks) in the style guide for the rest.
+
+## Where a page lives
+
+Each topic has its own folder under `content/`, named in kebab-case: `linux/`, `windows/`, `docker/`. The folder's `index.md` introduces the topic, and each how-to is a file beside it, named for its task: `docker/move-a-volume.md`.
+
+File a page under the thing the reader has their hands on. A Docker task goes in `docker/` whichever operating system it runs on, and `linux/` and `windows/` hold what belongs to the operating system itself.
+
+A task that changes the fleet belongs in [Fleet documentation](https://fleet-docs.myah-mitchell.com/tools/), not here.
+
 ## Linting
 
 `.markdownlint.jsonc` at the root of the repo is the lint config from [the guide's linting section](https://fleet-docs.myah-mitchell.com/standards/markdown-style-guide/#linting). It catches the mechanical rules only. Emphasis and density are checked in review, so a green lint run is not a passing page. Use the guide's [review checklist](https://fleet-docs.myah-mitchell.com/standards/markdown-style-guide/#review-checklist) for that.
