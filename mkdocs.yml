@@ -71,5 +71,8 @@ nav:
   - Proxmox VE:
       - proxmox/index.md
       - Encrypted VM storage: proxmox/encrypt-vm-storage-with-luks.md
+  - Claude Code:
+      - claude-code/index.md
+      - Git identity: claude-code/give-claude-code-its-own-git-identity.md
   - Standards:
       - standards/index.md
