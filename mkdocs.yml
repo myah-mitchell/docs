@@ -68,6 +68,13 @@ validation:
 
 nav:
   - Home: index.md
+  - Linux:
+      - linux/index.md
+      - Arch:
+          - linux/arch/index.md
+          - Surface Laptop 4: linux/arch/install-arch-on-a-surface-laptop-4.md
+          - Surface Pro 4: linux/arch/install-arch-on-a-surface-pro-4.md
+          - YubiKey setup: linux/arch/set-up-yubikeys.md
   - Proxmox VE:
       - proxmox/index.md
       - Encrypted VM storage: proxmox/encrypt-vm-storage-with-luks.md
