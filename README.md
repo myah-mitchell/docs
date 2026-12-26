@@ -4,7 +4,7 @@ Source for [Docs](https://docs.myah-mitchell.com/), a general wiki of how-tos, b
 
 Anything about the self-hosted fleet belongs in [fleet-docs](https://github.com/myah-mitchell/fleet-docs). Pages here link to it and do not repeat it.
 
-Every page follows the [Markdown style guide](https://fleet-docs.myah-mitchell.com/standards/markdown-style-guide/) kept in fleet-docs. See [Standards](content/standards/index.md) for the one rule that differs here.
+Every page follows the [Markdown style guide](content/standards/markdown-style-guide.md). See [Standards](content/standards/index.md) for the short version.
 
 ## Preview locally
 

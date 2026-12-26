@@ -1,6 +1,10 @@
 # Standards
 
-Every page on this site follows the [Markdown style guide](https://fleet-docs.myah-mitchell.com/standards/markdown-style-guide/) kept in Fleet documentation. The guide is not copied here, so there is one version of it to keep right.
+Every page on this site follows the [Markdown style guide](markdown-style-guide.md). This page is the short version of it, with the shape of a how-to and where a page lives.
+
+| Page | What it covers |
+| --- | --- |
+| [Markdown style guide](markdown-style-guide.md) | The full standard: emphasis, density, procedures, code blocks, example values, and the review checklist |
 
 ## The short version
 
@@ -14,9 +18,9 @@ Three markers, three meanings, no overlap.
 
 Bold never means "note this", so a reader can skim a page and see every action they have to take. Explanation always sits after the instruction it explains. Prose is not hard-wrapped. There are no em-dashes.
 
-## What differs here
+## Example values
 
-The guide tells fleet repos to use the real domain and the fleet's own addresses in examples. This site is general, so its examples use `example.com` and the documentation address ranges.
+This site is general, so its examples use `example.com` and the documentation address ranges, never a real domain or address.
 
 | Kind | Use |
 | --- | --- |
@@ -24,7 +28,7 @@ The guide tells fleet repos to use the real domain and the fleet's own addresses
 | IPv4 address | `192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24` |
 | IPv6 address | `2001:db8::/32` |
 
-The guide's fleet-only sections do not apply either: host and stack page templates, generated facts, and tool page templates.
+See [Placeholders and example values](markdown-style-guide.md#placeholders-and-example-values) in the style guide.
 
 ## The shape of a how-to
 
@@ -38,7 +42,7 @@ A how-to is one task from start to finish. Every how-to has the same sections, i
 | The steps | One action per step, with the check that it worked inside the step |
 | *What's next* | Where to go from here |
 
-A page with two placeholders or fewer leaves the table out. See [Procedures and runbooks](https://fleet-docs.myah-mitchell.com/standards/markdown-style-guide/#procedures-and-runbooks) in the style guide for the rest.
+A page with two placeholders or fewer leaves the table out. See [Procedures and runbooks](markdown-style-guide.md#procedures-and-runbooks) in the style guide for the rest.
 
 ## Where a page lives
 
@@ -50,4 +54,4 @@ A task that changes the fleet belongs in [Fleet documentation](https://fleet-doc
 
 ## Linting
 
-`.markdownlint.jsonc` at the root of the repo is the lint config from [the guide's linting section](https://fleet-docs.myah-mitchell.com/standards/markdown-style-guide/#linting). It catches the mechanical rules only. Emphasis and density are checked in review, so a green lint run is not a passing page. Use the guide's [review checklist](https://fleet-docs.myah-mitchell.com/standards/markdown-style-guide/#review-checklist) for that.
+`.markdownlint.jsonc` at the root of the repo is the lint config from [the guide's linting section](markdown-style-guide.md#linting). It catches the mechanical rules only. Emphasis and density are checked in review, so a green lint run is not a passing page. Use the guide's [review checklist](markdown-style-guide.md#review-checklist) for that.

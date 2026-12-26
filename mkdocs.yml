@@ -83,3 +83,4 @@ nav:
       - Git identity: claude-code/give-claude-code-its-own-git-identity.md
   - Standards:
       - standards/index.md
+      - Markdown style guide: standards/markdown-style-guide.md
