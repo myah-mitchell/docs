@@ -68,5 +68,8 @@ validation:
 
 nav:
   - Home: index.md
+  - Proxmox VE:
+      - proxmox/index.md
+      - Encrypted VM storage: proxmox/encrypt-vm-storage-with-luks.md
   - Standards:
       - standards/index.md

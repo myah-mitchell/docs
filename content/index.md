@@ -6,4 +6,5 @@ The self-hosted fleet has its own site, [Fleet documentation](https://fleet-docs
 
 | Section | What it covers |
 | --- | --- |
+| [Proxmox VE](proxmox/index.md) | Setting up and running a Proxmox VE host |
 | [Standards](standards/index.md) | The Markdown style guide every page here follows, and the shape of a how-to |
