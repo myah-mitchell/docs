@@ -839,6 +839,59 @@ The setting stops Visual Studio Code's own usage data, error reports, and crash 
 
 Visual Studio Code runs as a native Wayland app without extra options. To pass it command-line options at every start, put them in `~/.config/code-flags.conf`.
 
+## 20. Install Nix
+
+[Nix](https://nixos.org/) runs and builds software from pinned definitions called flakes, without adding it to the system's packages. This step is optional. You need it to build or deploy NixOS systems from this laptop.
+
+1. Install Nix:
+
+   ```bash
+   sudo pacman -S nix
+   ```
+
+2. Start its background service whenever something uses it:
+
+   ```bash
+   sudo systemctl enable --now nix-daemon.socket
+   ```
+
+3. Turn on the `nix` command and flakes:
+
+   ```bash
+   mkdir -p ~/.config/nix
+   printf 'experimental-features = nix-command flakes\n' >> ~/.config/nix/nix.conf
+   ```
+
+   Skip this step if your dotfiles already deploy `~/.config/nix/nix.conf`.
+
+4. Connect to the service once, which creates the store in `/nix/store`:
+
+   ```bash
+   nix store info
+   ```
+
+   The output includes `Store URL: daemon`. Until the store exists, other commands fail with `opening file "/nix/store": No such file or directory`.
+
+5. Test it by running a small program that isn't installed:
+
+   ```bash
+   nix run nixpkgs#hello
+   ```
+
+   ```text
+   Hello, world!
+   ```
+
+   The first run takes longer, because it downloads the package list.
+
+Nix keeps everything it downloads and builds in `/nix`. To delete what nothing uses anymore, run:
+
+```bash
+nix-collect-garbage
+```
+
+The snapshots from step 8 include `/nix`, so the space is only freed once the snapshots that still hold those files are gone.
+
 ## What's next
 
 ### Update the system
