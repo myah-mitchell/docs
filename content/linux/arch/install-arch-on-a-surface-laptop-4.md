@@ -892,6 +892,69 @@ nix-collect-garbage
 
 The snapshots from step 8 include `/nix`, so the space is only freed once the snapshots that still hold those files are gone.
 
+## 21. Remap the keyboard with kanata
+
+[kanata](https://github.com/jtroo/kanata) remaps the laptop's own keyboard with layers and with keys that do one thing when tapped and another when held, the way QMK firmware does on a USB keyboard. This step is optional. It needs a dotfiles repo with a `kanata` preset, which installs kanata, its keymap, and the kanata-tray icon that starts it at login.
+
+kanata reads the keyboard and types through a virtual one. Both take access that only root can grant, so this step sets that up before dfutil installs anything.
+
+1. Install the library kanata-tray needs for its tray icon:
+
+   ```bash
+   sudo pacman -S libayatana-appindicator
+   ```
+
+2. Create the `uinput` group, and add yourself to it and to `input`:
+
+   ```bash
+   sudo groupadd --system uinput
+   sudo usermod -aG input,uinput "$USER"
+   ```
+
+   The `input` group can read the keyboard. The `uinput` group gets the virtual keyboard in the next step.
+
+3. Give the `uinput` group the virtual keyboard device:
+
+   ```bash
+   echo 'KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"' \
+       | sudo tee /etc/udev/rules.d/99-uinput.rules
+   ```
+
+4. Load the device's driver at boot:
+
+   ```bash
+   echo uinput | sudo tee /etc/modules-load.d/uinput.conf
+   ```
+
+5. Reboot, so the rule and your new groups take effect:
+
+   ```bash
+   sudo reboot
+   ```
+
+6. Check the device and your groups:
+
+   ```bash
+   ls -l /dev/uinput
+   id -nG
+   ```
+
+   The first line shows `crw-rw----` and the group `uinput`. The second includes `input` and `uinput`.
+
+7. Select the preset and install it:
+
+   ```bash
+   dfutil preset select kanata
+   dfutil apply
+   ```
+
+8. Log out and back in. The kanata-tray icon appears in the system tray.
+9. Test the keymap. With the keymap from this guide's dotfiles repo, holding `Space` and pressing `H` moves the cursor left.
+
+The keymap captures only the built-in keyboard, named `Microsoft Surface 045E:09AE`, so a USB keyboard keeps its own layout. The remap also applies inside SSH and Remote Desktop sessions, because it happens on this laptop before the keys are sent.
+
+To stop kanata when a keymap goes wrong, hold the physical `Left Ctrl`, `Space`, and `Esc` keys together. The keyboard then works unmapped. To start kanata again, choose the keymap in the kanata-tray menu.
+
 ## What's next
 
 ### Update the system
