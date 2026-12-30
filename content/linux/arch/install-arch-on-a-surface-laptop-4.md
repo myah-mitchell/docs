@@ -21,6 +21,7 @@ This runbook installs Arch Linux on an Intel Surface Laptop 4 as the only operat
 | `<windows-pc>` | Name or IP address of the Windows computer to connect to |
 | `<windows-user>` | Your user name on the Windows computer, or your work email address for an Entra joined computer |
 | `<snapshot-number>` | Number of the snapshot to restore, from `snapper list` or the snapshot files |
+| `<trio-output>` | Name of the Trio panel on the built-in graphics, from `kscreen-doctor -o` in step 23 |
 | `<your-username>` | Your user name on this laptop, from `whoami` |
 
 ## 1. Write the installer to USB
@@ -955,6 +956,107 @@ The keymap captures only the built-in keyboard, named `Microsoft Surface 045E:09
 
 To stop kanata when a keymap goes wrong, hold the physical `Left Ctrl`, `Space`, and `Esc` keys together. The keyboard then works unmapped. To start kanata again, choose the keymap in the kanata-tray menu.
 
+## 22. Install Bitwarden
+
+The Bitwarden desktop app blocks hibernation while it's open, because it keeps its memory encryption key in a kind of memory that the kernel refuses to write to disk. This step is optional. It installs the app from Flathub and changes how the app holds that key, so hibernation works with Bitwarden open.
+
+1. Install Bitwarden:
+
+   ```bash
+   flatpak install flathub com.bitwarden.desktop
+   ```
+
+2. Set the app to hold its key in ordinary locked memory:
+
+   ```bash
+   flatpak override --user --env=SECURE_KEY_CONTAINER_BACKEND=mlock com.bitwarden.desktop
+   ```
+
+   This gives up some protection. See [why Bitwarden uses mlock](#why-bitwarden-uses-mlock).
+
+3. Open Bitwarden from the application launcher. If it was already running, quit it from the system tray first.
+4. With Bitwarden open, check that hibernation is available:
+
+   ```bash
+   busctl call org.freedesktop.login1 /org/freedesktop/login1 \
+       org.freedesktop.login1.Manager CanHibernate
+   ```
+
+   ```text
+   s "yes"
+   ```
+
+## 23. Connect a MobilePixels Trio 3 Pro
+
+The Trio 3 Pro adds two 2240x1400 panels over one USB-C cable. One panel uses the laptop's own graphics and works right away. The other runs from a USB graphics chip in the Trio, an MCT Trigger 6, which needs the community [mct-linux](https://github.com/XXCoreRangerX/mct-linux) driver. This step is optional.
+
+1. Connect the Trio, then check for its graphics chip:
+
+   ```bash
+   lsusb -d 0711:560b
+   ```
+
+   The output is one line. If there's none, reconnect the cable.
+
+2. Install Dynamic Kernel Module Support (DKMS), which rebuilds the driver when the kernel updates:
+
+   ```bash
+   sudo pacman -S --needed dkms
+   ```
+
+3. Download the driver and check it against the published checksum:
+
+   ```bash
+   mkdir -p ~/src/mct-linux
+   cd ~/src/mct-linux
+   base=https://github.com/XXCoreRangerX/mct-linux/releases/download/v0.8.1
+   curl -fL -O "$base/mct-dkms-0.8.1.tar.gz" -O "$base/SHA256SUMS"
+   sha256sum --ignore-missing -c SHA256SUMS
+   ```
+
+   ```text
+   mct-dkms-0.8.1.tar.gz: OK
+   ```
+
+4. Build and install the driver:
+
+   ```bash
+   sudo tar -C /usr/src --no-same-owner -xzf mct-dkms-0.8.1.tar.gz
+   sudo dkms install mct/0.8.1
+   ```
+
+5. Turn on support for the Trio's chip, which mct-linux 0.8.1 lists as untested:
+
+   ```bash
+   echo 'options mct untested_ids=1' | sudo tee /etc/modprobe.d/mct.conf
+   ```
+
+6. Load the driver:
+
+   ```bash
+   sudo modprobe mct
+   ```
+
+   The second panel turns on. The driver loads by itself at every boot after this.
+
+7. List the displays and find the Trio panel whose name starts with `DP-`, such as `DP-1`:
+
+   ```bash
+   kscreen-doctor -o
+   ```
+
+8. Stop KDE from controlling that panel's brightness, which makes both panels flash on and off:
+
+   ```bash
+   kscreen-doctor output.<trio-output>.ddcCi.disallow
+   ```
+
+   KDE remembers this setting. Its brightness slider no longer changes that panel.
+
+9. Open *Display Configuration* from the application launcher and arrange the panels.
+
+The driver is built only for kernels that have their headers installed. The LTS fallback kernel has none in this runbook, so the USB panel stays dark there.
+
 ## What's next
 
 ### Update the system
@@ -1058,9 +1160,38 @@ If the built-in keyboard still doesn't work at the next boot, check the [linux-s
 
 The linux-surface project reports graphics instability on the Intel Surface Laptop 4. The `nomodeset` kernel option reduces it, but it slows graphics and disables brightness control. See the [linux-surface Surface Laptop 4 page](https://github.com/linux-surface/linux-surface/wiki/Surface-Laptop-4) before trying it.
 
+### A Trio panel stays dark or flashes
+
+If one panel stays dark after a kernel update, check that the driver is built for the running kernel:
+
+```bash
+uname -r
+dkms status
+```
+
+If the output has no `installed` line for that kernel, install the matching headers and rebuild:
+
+```bash
+sudo pacman -S --needed linux-surface-headers
+sudo dkms autoinstall
+sudo modprobe mct
+```
+
+If both panels flash, repeat steps 7 and 8 of [Connect a MobilePixels Trio 3 Pro](#23-connect-a-mobilepixels-trio-3-pro). The panel can have a different name on another USB-C port.
+
 ### Wi-Fi drops
 
 Unstable Wi-Fi is a known issue on this model. Update the system first, then check the [linux-surface Surface Laptop 4 page](https://github.com/linux-surface/linux-surface/wiki/Surface-Laptop-4) for current workarounds.
+
+### The Hibernate button is missing or does nothing
+
+Check whether an app is blocking hibernation:
+
+```bash
+cat /sys/power/disk
+```
+
+If the output is `[disabled]`, the kernel is refusing to hibernate. The usual cause is Bitwarden running without the setting from [step 22](#22-install-bitwarden). Apply the setting and restart Bitwarden, or close it before you hibernate. If that doesn't help, check that Secure Boot is still off, as set up in step 2.
 
 ### The clock is wrong after hibernation
 
@@ -1130,3 +1261,11 @@ The MS-Organization-P2P-Access certificate has no marking that says it may issue
 FreeRDP checks the computer's daily certificate against that public key, so only certificates the real authority issued pass. The copy is signed with a throwaway key because OpenSSL doesn't check the signature on an authority you trust directly.
 
 The authority's certificate is valid for a year. When the computer moves to the next one, the launcher closes again. See [the Remote Desktop launcher closes right away](#the-remote-desktop-launcher-closes-right-away).
+
+### Why Bitwarden uses mlock
+
+Bitwarden encrypts the secrets it holds in memory, and protects the key with the strongest method the system offers. On Linux that's `memfd_secret`, memory that other programs can't read. The kernel turns off hibernation while any app holds memory of this kind, because hibernating would write it to disk.
+
+With `mlock`, the key sits in ordinary memory, so malware that can read Bitwarden's memory can get it more easily. Hibernating can also write the key to the swap file, which is inside the encrypted drive. Lock your vault before you hibernate to leave less in memory.
+
+Bitwarden also supports `keyctl`, which keeps the key in the kernel. The Flatpak sandbox blocks it, so it isn't an option for the Flathub version.
