@@ -21,6 +21,7 @@ This runbook installs Arch Linux on an Intel Surface Laptop 4 as the only operat
 | `<windows-pc>` | Name or IP address of the Windows computer to connect to |
 | `<windows-user>` | Your user name on the Windows computer, or your work email address for an Entra joined computer |
 | `<snapshot-number>` | Number of the snapshot to restore, from `snapper list` or the snapshot files |
+| `<trio-output>` | Name of the Trio panel on the built-in graphics, from `kscreen-doctor -o` in step 23 |
 | `<your-username>` | Your user name on this laptop, from `whoami` |
 
 ## 1. Write the installer to USB
@@ -985,6 +986,77 @@ The Bitwarden desktop app blocks hibernation while it's open, because it keeps i
    s "yes"
    ```
 
+## 23. Connect a MobilePixels Trio 3 Pro
+
+The Trio 3 Pro adds two 2240x1400 panels over one USB-C cable. One panel uses the laptop's own graphics and works right away. The other runs from a USB graphics chip in the Trio, an MCT Trigger 6, which needs the community [mct-linux](https://github.com/XXCoreRangerX/mct-linux) driver. This step is optional.
+
+1. Connect the Trio, then check for its graphics chip:
+
+   ```bash
+   lsusb -d 0711:560b
+   ```
+
+   The output is one line. If there's none, reconnect the cable.
+
+2. Install Dynamic Kernel Module Support (DKMS), which rebuilds the driver when the kernel updates:
+
+   ```bash
+   sudo pacman -S --needed dkms
+   ```
+
+3. Download the driver and check it against the published checksum:
+
+   ```bash
+   mkdir -p ~/src/mct-linux
+   cd ~/src/mct-linux
+   base=https://github.com/XXCoreRangerX/mct-linux/releases/download/v0.8.1
+   curl -fL -O "$base/mct-dkms-0.8.1.tar.gz" -O "$base/SHA256SUMS"
+   sha256sum --ignore-missing -c SHA256SUMS
+   ```
+
+   ```text
+   mct-dkms-0.8.1.tar.gz: OK
+   ```
+
+4. Build and install the driver:
+
+   ```bash
+   sudo tar -C /usr/src --no-same-owner -xzf mct-dkms-0.8.1.tar.gz
+   sudo dkms install mct/0.8.1
+   ```
+
+5. Turn on support for the Trio's chip, which mct-linux 0.8.1 lists as untested:
+
+   ```bash
+   echo 'options mct untested_ids=1' | sudo tee /etc/modprobe.d/mct.conf
+   ```
+
+6. Load the driver:
+
+   ```bash
+   sudo modprobe mct
+   ```
+
+   The second panel turns on. The driver loads by itself at every boot after this.
+
+7. List the displays and find the Trio panel whose name starts with `DP-`, such as `DP-1`:
+
+   ```bash
+   kscreen-doctor -o
+   ```
+
+8. Stop KDE from controlling that panel's brightness, which makes both panels flash on and off:
+
+   ```bash
+   kscreen-doctor output.<trio-output>.ddcCi.disallow
+   ```
+
+   KDE remembers this setting. Its brightness slider no longer changes that panel.
+
+9. Open *Display Configuration* from the application launcher and arrange the panels.
+
+The driver is built only for kernels that have their headers installed. The LTS fallback kernel has none in this runbook, so the USB panel stays dark there.
+
 ## What's next
 
 ### Update the system
@@ -1087,6 +1159,25 @@ If the built-in keyboard still doesn't work at the next boot, check the [linux-s
 ### The screen freezes or flickers
 
 The linux-surface project reports graphics instability on the Intel Surface Laptop 4. The `nomodeset` kernel option reduces it, but it slows graphics and disables brightness control. See the [linux-surface Surface Laptop 4 page](https://github.com/linux-surface/linux-surface/wiki/Surface-Laptop-4) before trying it.
+
+### A Trio panel stays dark or flashes
+
+If one panel stays dark after a kernel update, check that the driver is built for the running kernel:
+
+```bash
+uname -r
+dkms status
+```
+
+If the output has no `installed` line for that kernel, install the matching headers and rebuild:
+
+```bash
+sudo pacman -S --needed linux-surface-headers
+sudo dkms autoinstall
+sudo modprobe mct
+```
+
+If both panels flash, repeat steps 7 and 8 of [Connect a MobilePixels Trio 3 Pro](#23-connect-a-mobilepixels-trio-3-pro). The panel can have a different name on another USB-C port.
 
 ### Wi-Fi drops
 
