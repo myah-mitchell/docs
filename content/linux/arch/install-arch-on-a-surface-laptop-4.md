@@ -955,6 +955,36 @@ The keymap captures only the built-in keyboard, named `Microsoft Surface 045E:09
 
 To stop kanata when a keymap goes wrong, hold the physical `Left Ctrl`, `Space`, and `Esc` keys together. The keyboard then works unmapped. To start kanata again, choose the keymap in the kanata-tray menu.
 
+## 22. Install Bitwarden
+
+The Bitwarden desktop app blocks hibernation while it's open, because it keeps its memory encryption key in a kind of memory that the kernel refuses to write to disk. This step is optional. It installs the app from Flathub and changes how the app holds that key, so hibernation works with Bitwarden open.
+
+1. Install Bitwarden:
+
+   ```bash
+   flatpak install flathub com.bitwarden.desktop
+   ```
+
+2. Set the app to hold its key in ordinary locked memory:
+
+   ```bash
+   flatpak override --user --env=SECURE_KEY_CONTAINER_BACKEND=mlock com.bitwarden.desktop
+   ```
+
+   This gives up some protection. See [why Bitwarden uses mlock](#why-bitwarden-uses-mlock).
+
+3. Open Bitwarden from the application launcher. If it was already running, quit it from the system tray first.
+4. With Bitwarden open, check that hibernation is available:
+
+   ```bash
+   busctl call org.freedesktop.login1 /org/freedesktop/login1 \
+       org.freedesktop.login1.Manager CanHibernate
+   ```
+
+   ```text
+   s "yes"
+   ```
+
 ## What's next
 
 ### Update the system
@@ -1062,6 +1092,16 @@ The linux-surface project reports graphics instability on the Intel Surface Lapt
 
 Unstable Wi-Fi is a known issue on this model. Update the system first, then check the [linux-surface Surface Laptop 4 page](https://github.com/linux-surface/linux-surface/wiki/Surface-Laptop-4) for current workarounds.
 
+### The Hibernate button is missing or does nothing
+
+Check whether an app is blocking hibernation:
+
+```bash
+cat /sys/power/disk
+```
+
+If the output is `[disabled]`, the kernel is refusing to hibernate. The usual cause is Bitwarden running without the setting from [step 22](#22-install-bitwarden). Apply the setting and restart Bitwarden, or close it before you hibernate. If that doesn't help, check that Secure Boot is still off, as set up in step 2.
+
 ### The clock is wrong after hibernation
 
 The firmware resets the hardware clock at every power-on, and Linux uses that clock to work out how long the laptop was off. When the firmware clock isn't set to UTC, the system clock comes back hours off, and `timedatectl` still shows *System clock synchronized: yes*.
@@ -1130,3 +1170,11 @@ The MS-Organization-P2P-Access certificate has no marking that says it may issue
 FreeRDP checks the computer's daily certificate against that public key, so only certificates the real authority issued pass. The copy is signed with a throwaway key because OpenSSL doesn't check the signature on an authority you trust directly.
 
 The authority's certificate is valid for a year. When the computer moves to the next one, the launcher closes again. See [the Remote Desktop launcher closes right away](#the-remote-desktop-launcher-closes-right-away).
+
+### Why Bitwarden uses mlock
+
+Bitwarden encrypts the secrets it holds in memory, and protects the key with the strongest method the system offers. On Linux that's `memfd_secret`, memory that other programs can't read. The kernel turns off hibernation while any app holds memory of this kind, because hibernating would write it to disk.
+
+With `mlock`, the key sits in ordinary memory, so malware that can read Bitwarden's memory can get it more easily. Hibernating can also write the key to the swap file, which is inside the encrypted drive. Lock your vault before you hibernate to leave less in memory.
+
+Bitwarden also supports `keyctl`, which keeps the key in the kernel. The Flatpak sandbox blocks it, so it isn't an option for the Flathub version.
