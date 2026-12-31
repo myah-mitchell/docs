@@ -252,7 +252,19 @@ This step changes how the laptop boots. Do it with both YubiKeys and the Arch in
 
    The copy needs about as much free space as the original file.
 
-7. Restart, pick the `<boot-image>-passphrase` entry in the boot menu, and check that it boots. If the menu doesn't list it, stop and fix that before you continue.
+7. Restart and boot the copy. Every entry in the GRUB menu is named *Arch Linux*, so highlight one and press `e` to see its file name on the `chainloader` line. Press **Esc** to go back, and **Enter** to boot the entry that ends in `-passphrase.efi`.
+
+   After you log in, check which image booted:
+
+   ```bash
+   bootctl status 2>/dev/null | grep 'Stub: '
+   ```
+
+   ```text
+   Stub: └─/EFI/Linux/<boot-image>-passphrase.efi
+   ```
+
+   If the menu doesn't list the copy or it doesn't boot, stop and fix that before you continue.
 
 8. Tell the boot process which volume to unlock and how:
 
@@ -296,7 +308,9 @@ This step changes how the laptop boots. Do it with both YubiKeys and the Arch in
 
     This rebuilds the image for every installed kernel, so you don't edit any `.efi` file yourself. On a Surface Laptop 4 it rewrites both `arch-linux-surface.efi` and `arch-linux-lts.efi`, and leaves the copy from step 6 alone.
 
-12. Restart with a YubiKey plugged in. The prompt asks for the key's PIN, then the key blinks until you touch it.
+12. Restart with a YubiKey plugged in and boot the entry for `<boot-image>.efi`, not the copy. On a Surface Laptop 4 it's the one highlighted when the menu opens. The prompt asks for the key's PIN, then the key blinks until you touch it.
+
+    If the prompt asks for your passphrase straight away, you may have booted the copy. Check with the `bootctl` command from step 7.
 
 13. Restart with no key plugged in. After about 30 seconds the prompt falls back to asking for your passphrase.
 
@@ -427,7 +441,9 @@ Wait 30 seconds for the passphrase prompt and unlock with your passphrase. Then 
 
 ### The laptop doesn't boot after step 5
 
-Boot the `<boot-image>-passphrase` entry, which still uses the earlier boot image and your passphrase. Put the earlier `HOOKS` line and the `cryptdevice=` option back, then run `sudo mkinitcpio -P`.
+Boot the copy from step 5, which still uses the earlier boot image and your passphrase. Every entry in the GRUB menu is named *Arch Linux*, so press `e` on each one to find the file name that ends in `-passphrase.efi`, and **Esc** to go back.
+
+Put the earlier `HOOKS` line and the `cryptdevice=` option back, then run `sudo mkinitcpio -P`.
 
 ### sudo or the login screen rejects the key
 
