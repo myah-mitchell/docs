@@ -338,6 +338,18 @@ This step changes how the laptop boots. Do it with both YubiKeys and the Arch in
 
 This step makes sudo, the login screen, and the lock screen ask for a YubiKey touch as well as your password.
 
+Check that the `pam-u2f` package from step 1 is installed:
+
+```bash
+pacman -Q pam-u2f
+```
+
+The output is the package name and version. If it says the package wasn't found, install it before you continue, because a login file that points to a missing module locks you out:
+
+```bash
+sudo pacman -S --needed pam-u2f
+```
+
 > [!WARNING]
 > A mistake in a PAM file can lock you out of sudo and the desktop. Keep a root shell open in a second terminal with `sudo -s` until step 5 passes.
 
