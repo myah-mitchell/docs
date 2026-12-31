@@ -4,9 +4,6 @@ This runbook sets up two YubiKey 5 keys as a matched pair on an Arch Linux lapto
 
 FIDO2 credentials can't be copied from one key to another. Every step enrolls each key separately, so the two keys end up interchangeable without ever holding the same secret.
 
-> [!NOTE]
-> The file edits in step 5 were tested on copies of the files from one Surface Laptop 4. The commands that need a touch, a PIN, or root haven't been run yet, and neither has the lock screen change in step 6.
-
 ## Prerequisites
 
 - Two YubiKey 5 keys on firmware 5.2.3 or later
@@ -65,18 +62,20 @@ Eight wrong PIN attempts in a row block the FIDO2 function until you reset it, a
 
 Register both keys in each part of this step before you move on. Keep the web app tab open until you've tested a login in a private window.
 
+The steps are the same on a self-hosted Vaultwarden server, which serves the same web app. Logging in with a passkey needs Vaultwarden 1.38.0 or later.
+
 ### Two-step login
 
 1. Log in to the Bitwarden web app and open *Settings > Security > Two-step login*.
 2. Find *Passkey* and click **Manage**.
 3. Enter **your master password** and click **Continue**.
 4. Type `<key-label>` in *Name*.
-5. Plug in the key, click **Read Key**, and touch the key. A green check appears next to the key.
+5. Plug in the key, click **Read Key**, and touch the key. A green check appears next to the key. If an error appears instead, see [The browser can't read the security key](#the-browser-cant-read-the-security-key).
 6. Click **Save**.
 7. Repeat steps 2 to 6 with the second key.
 8. Get **your recovery code** from the *Two-step login* screen and store it away from the laptop.
 
-A free account holds five keys and a Premium account holds ten.
+A free Bitwarden account holds five keys and a Premium account holds ten.
 
 ### Log in with a passkey
 
@@ -250,7 +249,19 @@ This step changes how the laptop boots. Do it with both YubiKeys and the Arch in
 
    The copy needs about as much free space as the original file.
 
-7. Restart, pick the `<boot-image>-passphrase` entry in the boot menu, and check that it boots. If the menu doesn't list it, stop and fix that before you continue.
+7. Restart and boot the copy. Every entry in the GRUB menu is named *Arch Linux*, so highlight one and press `e` to see its file name on the `chainloader` line. Press **Esc** to go back, and **Enter** to boot the entry that ends in `-passphrase.efi`.
+
+   After you log in, check which image booted:
+
+   ```bash
+   bootctl status 2>/dev/null | grep 'Stub: '
+   ```
+
+   ```text
+   Stub: └─/EFI/Linux/<boot-image>-passphrase.efi
+   ```
+
+   If the menu doesn't list the copy or it doesn't boot, stop and fix that before you continue.
 
 8. Tell the boot process which volume to unlock and how:
 
@@ -294,7 +305,9 @@ This step changes how the laptop boots. Do it with both YubiKeys and the Arch in
 
     This rebuilds the image for every installed kernel, so you don't edit any `.efi` file yourself. On a Surface Laptop 4 it rewrites both `arch-linux-surface.efi` and `arch-linux-lts.efi`, and leaves the copy from step 6 alone.
 
-12. Restart with a YubiKey plugged in. The prompt asks for the key's PIN, then the key blinks until you touch it.
+12. Restart with a YubiKey plugged in and boot the entry for `<boot-image>.efi`, not the copy. On a Surface Laptop 4 it's the one highlighted when the menu opens. The prompt asks for the key's PIN, then the key blinks until you touch it.
+
+    If the prompt asks for your passphrase straight away, you may have booted the copy. Check with the `bootctl` command from step 7.
 
 13. Restart with no key plugged in. After about 30 seconds the prompt falls back to asking for your passphrase.
 
@@ -318,9 +331,60 @@ This step changes how the laptop boots. Do it with both YubiKeys and the Arch in
     sudo chown "$USER" ~/luks-header.img
     ```
 
+### Remove the passphrase (optional)
+
+After this part only a YubiKey or the recovery key unlocks the drive. It protects you if someone guesses your passphrase or sees you type it. If your passphrase is long and unique, the gain is small and you can skip this.
+
+> [!WARNING]
+> If you lose both YubiKeys and the recovery key, the data on the drive is gone. Store the recovery key on paper, away from the laptop.
+
+1. Check that the header lists one `password`, one `recovery`, and two `fido2` slots. Stop if any are missing.
+
+   ```bash
+   sudo systemd-cryptenroll /dev/<luks-partition>
+   ```
+
+2. Unplug both YubiKeys and test the recovery key by typing it from your written copy:
+
+   ```bash
+   sudo cryptsetup open --test-passphrase /dev/<luks-partition>
+   ```
+
+   The command prints nothing when the key is correct.
+
+3. Restart once with each YubiKey and check that both unlock the drive.
+
+4. Restart with no key plugged in, wait for the passphrase prompt, and type the recovery key.
+
+5. Remove the passphrase:
+
+   ```bash
+   sudo systemd-cryptenroll --wipe-slot=password /dev/<luks-partition>
+   ```
+
+6. Run the command from step 1 again and check that the `password` slot is gone.
+
+7. Back up the LUKS header again with the commands from step 16 above, then delete every older header backup. The removed passphrase still unlocks the drive through an older header.
+
+From then on, type the recovery key wherever this runbook asks for your LUKS passphrase.
+
+Keep the recovery key even though it's a way in without a YubiKey. It's random and too long to guess, and it's the only way in if both keys are lost.
+
 ## 6. Require a key at login
 
 This step makes sudo, the login screen, and the lock screen ask for a YubiKey touch as well as your password.
+
+Check that the `pam-u2f` package from step 1 is installed:
+
+```bash
+pacman -Q pam-u2f
+```
+
+The output is the package name and version. If it says the package wasn't found, install it before you continue, because a login file that points to a missing module locks you out:
+
+```bash
+sudo pacman -S --needed pam-u2f
+```
 
 > [!WARNING]
 > A mistake in a PAM file can lock you out of sudo and the desktop. Keep a root shell open in a second terminal with `sudo -s` until step 5 passes.
@@ -403,13 +467,31 @@ To let a touch replace the password instead of adding to it, change `required` t
 
 ## Troubleshooting
 
+### The browser can't read the security key
+
+The key blinks, you touch it, and the page shows *There was a problem reading the security key. Try again.* The browser console shows `NotAllowedError`.
+
+Register the key in Firefox instead:
+
+```bash
+sudo pacman -S --needed firefox
+```
+
+A key registered in Firefox logs in from any browser afterward.
+
+This happens in Vivaldi with Vaultwarden 1.38.0 and a YubiKey on firmware 5.8. The server lists the ES384 signing algorithm first, the key creates an ES384 credential, and the browser discards the key's reply. To confirm that's the cause, open `vivaldi://device-log`, set the level to *Debug*, and try again. The log shows `rejected CBOR structure` right after the key answers.
+
+Registering in Firefox works for both two-step login and logging in with a passkey.
+
 ### The unlock prompt never asks for the PIN
 
 Wait 30 seconds for the passphrase prompt and unlock with your passphrase. Then check that `/etc/crypttab` has the line from step 5 and that `sudo lsinitcpio /boot/EFI/Linux/<boot-image>.efi | grep fido2` prints library paths.
 
 ### The laptop doesn't boot after step 5
 
-Boot the `<boot-image>-passphrase` entry, which still uses the earlier boot image and your passphrase. Put the earlier `HOOKS` line and the `cryptdevice=` option back, then run `sudo mkinitcpio -P`.
+Boot the copy from step 5, which still uses the earlier boot image and your passphrase. Every entry in the GRUB menu is named *Arch Linux*, so press `e` on each one to find the file name that ends in `-passphrase.efi`, and **Esc** to go back.
+
+Put the earlier `HOOKS` line and the `cryptdevice=` option back, then run `sudo mkinitcpio -P`.
 
 ### sudo or the login screen rejects the key
 
