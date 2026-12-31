@@ -65,18 +65,20 @@ Eight wrong PIN attempts in a row block the FIDO2 function until you reset it, a
 
 Register both keys in each part of this step before you move on. Keep the web app tab open until you've tested a login in a private window.
 
+The steps are the same on a self-hosted Vaultwarden server, which serves the same web app. Logging in with a passkey needs Vaultwarden 1.38.0 or later.
+
 ### Two-step login
 
 1. Log in to the Bitwarden web app and open *Settings > Security > Two-step login*.
 2. Find *Passkey* and click **Manage**.
 3. Enter **your master password** and click **Continue**.
 4. Type `<key-label>` in *Name*.
-5. Plug in the key, click **Read Key**, and touch the key. A green check appears next to the key.
+5. Plug in the key, click **Read Key**, and touch the key. A green check appears next to the key. If an error appears instead, see [The browser can't read the security key](#the-browser-cant-read-the-security-key).
 6. Click **Save**.
 7. Repeat steps 2 to 6 with the second key.
 8. Get **your recovery code** from the *Two-step login* screen and store it away from the laptop.
 
-A free account holds five keys and a Premium account holds ten.
+A free Bitwarden account holds five keys and a Premium account holds ten.
 
 ### Log in with a passkey
 
@@ -402,6 +404,22 @@ To let a touch replace the password instead of adding to it, change `required` t
 4. Rebuild `/etc/u2f_mappings` with step 6.
 
 ## Troubleshooting
+
+### The browser can't read the security key
+
+The key blinks, you touch it, and the page shows *There was a problem reading the security key. Try again.* The browser console shows `NotAllowedError`.
+
+Register the key in Firefox instead:
+
+```bash
+sudo pacman -S --needed firefox
+```
+
+A key registered in Firefox logs in from any browser afterward.
+
+This happens in Vivaldi with Vaultwarden 1.38.0 and a YubiKey on firmware 5.8. The server lists the ES384 signing algorithm first, the key creates an ES384 credential, and the browser discards the key's reply. To confirm that's the cause, open `vivaldi://device-log`, set the level to *Debug*, and try again. The log shows `rejected CBOR structure` right after the key answers.
+
+The Firefox route is tested for two-step login. It isn't tested for logging in with a passkey.
 
 ### The unlock prompt never asks for the PIN
 
