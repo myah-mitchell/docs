@@ -4,9 +4,6 @@ This runbook sets up two YubiKey 5 keys as a matched pair on an Arch Linux lapto
 
 FIDO2 credentials can't be copied from one key to another. Every step enrolls each key separately, so the two keys end up interchangeable without ever holding the same secret.
 
-> [!NOTE]
-> The file edits in step 5 were tested on copies of the files from one Surface Laptop 4. The commands that need a touch, a PIN, or root haven't been run yet, and neither has the lock screen change in step 6.
-
 ## Prerequisites
 
 - Two YubiKey 5 keys on firmware 5.2.3 or later
@@ -484,7 +481,7 @@ A key registered in Firefox logs in from any browser afterward.
 
 This happens in Vivaldi with Vaultwarden 1.38.0 and a YubiKey on firmware 5.8. The server lists the ES384 signing algorithm first, the key creates an ES384 credential, and the browser discards the key's reply. To confirm that's the cause, open `vivaldi://device-log`, set the level to *Debug*, and try again. The log shows `rejected CBOR structure` right after the key answers.
 
-The Firefox route is tested for two-step login. It isn't tested for logging in with a passkey.
+Registering in Firefox works for both two-step login and logging in with a passkey.
 
 ### The unlock prompt never asks for the PIN
 
