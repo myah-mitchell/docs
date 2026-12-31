@@ -334,6 +334,45 @@ This step changes how the laptop boots. Do it with both YubiKeys and the Arch in
     sudo chown "$USER" ~/luks-header.img
     ```
 
+### Remove the passphrase (optional)
+
+After this part only a YubiKey or the recovery key unlocks the drive. It protects you if someone guesses your passphrase or sees you type it. If your passphrase is long and unique, the gain is small and you can skip this.
+
+> [!WARNING]
+> If you lose both YubiKeys and the recovery key, the data on the drive is gone. Store the recovery key on paper, away from the laptop.
+
+1. Check that the header lists one `password`, one `recovery`, and two `fido2` slots. Stop if any are missing.
+
+   ```bash
+   sudo systemd-cryptenroll /dev/<luks-partition>
+   ```
+
+2. Unplug both YubiKeys and test the recovery key by typing it from your written copy:
+
+   ```bash
+   sudo cryptsetup open --test-passphrase /dev/<luks-partition>
+   ```
+
+   The command prints nothing when the key is correct.
+
+3. Restart once with each YubiKey and check that both unlock the drive.
+
+4. Restart with no key plugged in, wait for the passphrase prompt, and type the recovery key.
+
+5. Remove the passphrase:
+
+   ```bash
+   sudo systemd-cryptenroll --wipe-slot=password /dev/<luks-partition>
+   ```
+
+6. Run the command from step 1 again and check that the `password` slot is gone.
+
+7. Back up the LUKS header again with the commands from step 16 above, then delete every older header backup. The removed passphrase still unlocks the drive through an older header.
+
+From then on, type the recovery key wherever this runbook asks for your LUKS passphrase.
+
+Keep the recovery key even though it's a way in without a YubiKey. It's random and too long to guess, and it's the only way in if both keys are lost.
+
 ## 6. Require a key at login
 
 This step makes sudo, the login screen, and the lock screen ask for a YubiKey touch as well as your password.
