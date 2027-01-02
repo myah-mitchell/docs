@@ -434,17 +434,22 @@ sudo pacman -S --needed pam-u2f
        /etc/pam.d/sddm
    ```
 
-7. Add it to the lock screen. Plasma's own file lives under `/usr/lib`, so copy it to `/etc` first:
+7. Add it to the lock screen, this time below the password line. Plasma's own file lives under `/usr/lib`, so copy it to `/etc` first:
 
    ```bash
    sudo cp /usr/lib/pam.d/kde /etc/pam.d/kde
-   sudo sed -i '1a auth       required     pam_u2f.so authfile=/etc/u2f_mappings cue' \
+   sudo sed -i '/^auth/a auth       required     pam_u2f.so authfile=/etc/u2f_mappings cue' \
        /etc/pam.d/kde
    ```
 
-8. Lock the screen with `Meta+L` and unlock it, then log out and back in. Each one waits for a touch before it accepts your password.
+   The order matters here. With the key check first, the lock screen can [discard your touch](#the-lock-screen-ignores-the-touch).
 
-To let a touch replace the password instead of adding to it, change `required` to `sufficient` in a file. That's convenient for sudo, but it means anyone holding the key at an unlocked session can become root.
+8. Lock the screen with `Meta+L` and unlock it, then log out and back in. On both screens, type your password, press `Enter`, and touch the key when it blinks.
+
+To let a touch replace the password for sudo, change `required` to `sufficient` in `/etc/pam.d/sudo`. That's convenient, but it means anyone holding the key at an unlocked session can become root.
+
+> [!WARNING]
+> Keep `required` in `/etc/pam.d/kde`. The key check comes after the password there, so `sufficient` lets the password unlock the screen without the key.
 
 ## What's next
 
@@ -505,6 +510,18 @@ mount -o subvol=@ /dev/mapper/root /mnt
 Leave out `-o subvol=@` if the root file system isn't on a btrfs subvolume named `@`.
 
 A changed host name also causes this, because the registration in `/etc/u2f_mappings` is tied to the host name. Redo step 6 after renaming the laptop.
+
+### The lock screen ignores the touch
+
+The key blinks and you touch it, but the correct password doesn't unlock the screen and the key starts blinking again. This happens when the `pam_u2f.so` line is above the password line in `/etc/pam.d/kde`. Plasma restarts authentication when the lock screen's controls hide and reappear, which discards a touch it already accepted.
+
+Repeat the lock screen step in [step 6](#6-require-a-key-at-login) to put the lines in the right order.
+
+If you're locked out, unlock the desktop from a console, which doesn't ask for the key at login:
+
+1. Press `Ctrl+Alt+F3` and log in with your user name and password.
+2. Run `loginctl unlock-sessions`.
+3. Press `Ctrl+Alt+F1` to return to the desktop. If it isn't there, try `Ctrl+Alt+F2`.
 
 ### SSH fails with "agent refused operation"
 
